@@ -16,7 +16,8 @@ class CourseController extends Controller
      */
     public function index()
     {
-        return view('admin.courses.index');
+        $courses = Course::orderBy('id', 'desc')->get();
+        return view('admin.courses.index', compact('courses'));
     }
 
     /**
@@ -77,7 +78,8 @@ class CourseController extends Controller
      */
     public function edit(Course $course)
     {
-        //
+        $categories = Category::all();
+        return view('admin.courses.edit', compact(['course', 'categories']));
     }
 
     /**
@@ -85,7 +87,36 @@ class CourseController extends Controller
      */
     public function update(Request $request, Course $course)
     {
-        //
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'category_id' => 'required|integer',
+            'cover' => 'sometimes|image|mimes:jpeg,png,jpg|max:2048',
+        ]);
+
+        DB::beginTransaction();
+
+        try {
+            if ($request->hasFile('cover')) {
+                $coverPath = $request->file('cover')->store('product_covers', 'public');
+
+                $validated['cover'] = $coverPath;
+            }
+            $validated['slug'] = Str::slug($validated['name']);
+
+            $course->update($validated);
+
+            DB::commit();
+
+            return redirect()->route('dashboard.courses.index')->with('success', 'Course created successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            $error = ValidationException::withMessages([
+                'system_error' => ['An error occurred while creating the course. Please try again later. ' . $e->getMessage()]
+            ]);
+
+            throw $error;
+        }
     }
 
     /**
@@ -93,6 +124,17 @@ class CourseController extends Controller
      */
     public function destroy(Course $course)
     {
-        //
+        try {
+            $course->delete();
+            return redirect()->route('dashboard.courses.index')->with('success', 'Course deleted successfully');
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            $error = ValidationException::withMessages([
+                'system_error' => ['An error occurred while creating the course. Please try again later. ' . $e->getMessage()]
+            ]);
+
+            throw $error;
+        }
     }
 }
