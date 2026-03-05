@@ -2,33 +2,68 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Course;
 use App\Models\CourseQuestion;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class CourseQuestionController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
-        //
-    }
+    public function index() {}
 
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(Course $course)
     {
-        //
+        $students = $course->students()->with('user')->orderBy('id', 'desc')->get();
+        return view('admin.questions.create', compact(['course', 'students']));
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request, Course $course)
     {
-        //
+        $validated = $request->validate([
+            'question' => 'required|string|max:255',
+            'answers' => 'required|array',
+            'answers.*' => 'required|string',
+            'correct_answer' => 'required|integer',
+        ]);
+
+        DB::beginTransaction();
+
+        try {
+            $question = $course->questions()->create([
+                'question' => $request->question,
+            ]);
+
+            foreach ($request->answers as $index => $answerText) {
+                $isCorrect = ($request->correct_answer == $index);
+                $question->answers()->create([
+                    'answer' => $answerText,
+                    'is_correct' => $isCorrect
+                ]);
+            }
+
+            DB::commit();
+
+            return redirect()->route('dashboard.courses.show', $course->id)->with('success', 'Question created successfully')->with('success', 'Course created successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            $error = ValidationException::withMessages([
+                'system_error' => ['An error occurred while creating the course. Please try again later. ' . $e->getMessage()]
+            ]);
+
+            throw $error;
+        }
     }
 
     /**
@@ -44,7 +79,9 @@ class CourseQuestionController extends Controller
      */
     public function edit(CourseQuestion $courseQuestion)
     {
-        //
+        $course = $courseQuestion->course;
+        $students = $course->students()->with('user')->orderBy('id', 'desc')->get();
+        return view('admin.questions.edit', compact(['courseQuestion', 'course', 'students']));
     }
 
     /**
@@ -52,7 +89,42 @@ class CourseQuestionController extends Controller
      */
     public function update(Request $request, CourseQuestion $courseQuestion)
     {
-        //
+        $validated = $request->validate([
+            'question' => 'required|string|max:255',
+            'answers' => 'required|array',
+            'answers.*' => 'required|string',
+            'correct_answer' => 'required|integer',
+        ]);
+
+        DB::beginTransaction();
+
+        try {
+            $courseQuestion->update([
+                'question' => $request->question,
+            ]);
+
+            $courseQuestion->answers()->delete();
+
+            foreach ($request->answers as $index => $answerText) {
+                $isCorrect = ($request->correct_answer == $index);
+                $courseQuestion->answers()->create([
+                    'answer' => $answerText,
+                    'is_correct' => $isCorrect
+                ]);
+            }
+
+            DB::commit();
+
+            return redirect()->route('dashboard.courses.show', $courseQuestion->course_id)->with('success', 'Question created successfully')->with('success', 'Course created successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            $error = ValidationException::withMessages([
+                'system_error' => ['An error occurred while creating the course. Please try again later. ' . $e->getMessage()]
+            ]);
+
+            throw $error;
+        }
     }
 
     /**
@@ -60,6 +132,17 @@ class CourseQuestionController extends Controller
      */
     public function destroy(CourseQuestion $courseQuestion)
     {
-        //
+        try {
+            $courseQuestion->delete();
+            return redirect()->route('dashboard.courses.show', $courseQuestion->course_id)->with('success', 'Question deleted successfully')->with('success', 'Course deleted successfully');
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            $error = ValidationException::withMessages([
+                'system_error' => ['An error occurred while creating the course. Please try again later. ' . $e->getMessage()]
+            ]);
+
+            throw $error;
+        }
     }
 }
