@@ -63,7 +63,7 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:student')
         ->name('learning.index');
 
-        Route::get('/learning/{course}/{question}', [LearningController::class, 'learning'])
+        Route::get('/learning/{course}/{question?}', [LearningController::class, 'learning'])
         ->middleware('role:student')
         ->name('learning.course');
 

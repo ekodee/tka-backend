@@ -21,7 +21,7 @@ class CourseQuestionController extends Controller
      */
     public function create(Course $course)
     {
-        $students = $course->students()->with('user')->orderBy('id', 'desc')->get();
+        $students = $course->students()->orderBy('id', 'desc')->get();
         return view('admin.questions.create', compact(['course', 'students']));
     }
 
@@ -54,7 +54,7 @@ class CourseQuestionController extends Controller
 
             DB::commit();
 
-            return redirect()->route('dashboard.courses.show', $course->id)->with('success', 'Question created successfully')->with('success', 'Course created successfully');
+            return redirect()->route('dashboard.courses.show', $course->id)->with('success', 'Question created successfully');
         } catch (\Exception $e) {
             DB::rollBack();
 
@@ -80,7 +80,7 @@ class CourseQuestionController extends Controller
     public function edit(CourseQuestion $courseQuestion)
     {
         $course = $courseQuestion->course;
-        $students = $course->students()->with('user')->orderBy('id', 'desc')->get();
+        $students = $course->students()->orderBy('id', 'desc')->get();
         return view('admin.questions.edit', compact(['courseQuestion', 'course', 'students']));
     }
 
@@ -115,7 +115,7 @@ class CourseQuestionController extends Controller
 
             DB::commit();
 
-            return redirect()->route('dashboard.courses.show', $courseQuestion->course_id)->with('success', 'Question created successfully')->with('success', 'Course created successfully');
+            return redirect()->route('dashboard.courses.show', $courseQuestion->course_id)->with('success', 'Question created successfully');
         } catch (\Exception $e) {
             DB::rollBack();
 
@@ -134,7 +134,7 @@ class CourseQuestionController extends Controller
     {
         try {
             $courseQuestion->delete();
-            return redirect()->route('dashboard.courses.show', $courseQuestion->course_id)->with('success', 'Question deleted successfully')->with('success', 'Course deleted successfully');
+            return redirect()->route('dashboard.courses.show', $courseQuestion->course_id)->with('success', 'Question deleted successfully');
         } catch (\Throwable $e) {
             DB::rollBack();
 
