@@ -94,4 +94,28 @@ class LearningController extends Controller
         // 4. Tampilkan halaman
         return view('student.courses.learning', compact('course', 'question'));
     }
+
+    public function learning_finished(Course $course)
+    {
+        return view('student.courses.learning_finished', compact('course'));
+    }
+
+    public function learning_rapport(Course $course)
+    {
+
+        $userId = Auth::id();
+
+        $studentAnswers = StudentAnswer::with('question')
+            ->whereHas('question', function ($query) use ($course) {
+                $query->where('course_id', $course->id);
+            })->where('user_id', $userId)->get();
+
+        $totalQuestion = CourseQuestion::where('course_id', $course->id)->count();
+
+        $correctAnswerCount = $studentAnswers->where('answer', 'correct')->count();
+
+        $passed = $correctAnswerCount == $totalQuestion;
+
+        return view('student.courses.learning_rapport', compact(['course', 'studentAnswers', 'passed', 'totalQuestion', 'correctAnswerCount']));
+    }
 }
