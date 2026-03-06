@@ -4,7 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use App\Models\CourseStudent;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Constraint\Count;
 
 class CourseStudentController extends Controller
 {
@@ -21,7 +25,7 @@ class CourseStudentController extends Controller
      */
     public function create(Course $course)
     {
-        $students = $course->students()->with('user')->orderBy('id', 'desc')->get();
+        $students = $course->students()->orderBy('id', 'desc')->get();
 
         return view('admin.students.add_student', compact(['course', 'students']));
     }
@@ -29,9 +33,41 @@ class CourseStudentController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request, Course $course)
     {
-        //
+        $request->validate([
+            'email' => 'required|email|string',
+        ]);
+
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user) {
+            $error = ValidationException::withMessages([
+                'system_error' => ['Email student tidak terdaftar']
+            ]);
+
+            throw $error;
+        }
+
+        $isEnrolled = $course->students()->where('user_id', $user->id)->exists();
+
+        if ($isEnrolled) {
+            $error = ValidationException::withMessages([
+                'system_error' => ['Email student sudah terdaftar']
+            ]);
+            throw $error;
+        }
+
+        DB::beginTransaction();
+
+        try {
+            $course->students()->attach($user->id);
+            DB::commit();
+            return redirect()->route('dashboard.course.course_students.index', $course)->with('success', 'Student enrolled successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            throw $e;
+        }
     }
 
     /**

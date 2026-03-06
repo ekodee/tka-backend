@@ -70,7 +70,7 @@ class CourseController extends Controller
      */
     public function show(Course $course)
     {
-        $students = $course->students()->with('user')->orderBy('id', 'desc')->get();
+        $students = $course->students()->orderBy('id', 'desc')->get();
         $questions = $course->questions()->orderBy('id', 'desc')->get();
         return view('admin.courses.manage', compact(['course', 'students', 'questions']));
     }
