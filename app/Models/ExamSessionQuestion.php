@@ -2,9 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 
-class ExamSessionQuestion extends Model
+class ExamSessionQuestion extends Pivot
 {
-    //
+    protected $table = 'exam_session_questions';
+    protected $guarded = ['id'];
 }
