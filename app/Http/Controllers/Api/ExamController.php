@@ -180,4 +180,53 @@ class ExamController extends Controller
             ], 500);
         }
     }
+
+    public function result(Request $request, $exam_session_id)
+    {
+        $user = $request->user();
+
+        $session = ExamSession::with('category')
+            ->where('id', $exam_session_id)
+            ->where('user_id', $user->id)
+            ->first();
+
+        if (!$session) {
+            return response()->json(['message' => 'Sesi ujian tidak ditemukan atau bukan milik Anda.'], 404);
+        }
+
+        if ($session->status !== 'completed') {
+            return response()->json(['message' => 'Ujian belum selesai. Hasil belum bisa dilihat.'], 403);
+        }
+
+        $studentAnswers = \App\Models\ExamAnswer::where('exam_session_id', $session->id)
+            ->pluck('option_id', 'question_id') // Format: [question_id => selected_option_id]
+            ->toArray();
+
+        $questions = $session->questions()->with('options')->get();
+
+        $questions->each(function ($question) {
+            $question->options->makeVisible('is_correct');
+        });
+
+        $totalQuestions = $session->total_questions;
+        $correctAnswers = \App\Models\ExamAnswer::where('exam_session_id', $session->id)
+            ->where('is_correct', true)
+            ->count();
+
+        return response()->json([
+            'message' => 'Data hasil ujian berhasil diambil.',
+            'data' => [
+                'summary' => [
+                    'category_name' => $session->category->name,
+                    'score' => $session->score,
+                    'correct_answers' => $correctAnswers,
+                    'wrong_answers' => $totalQuestions - $correctAnswers,
+                    'started_at' => $session->started_at->format('Y-m-d H:i:s'),
+                    'finished_at' => $session->finished_at->format('Y-m-d H:i:s'),
+                ],
+                'student_answers_map' => $studentAnswers,
+                'questions_and_feedback' => $questions
+            ]
+        ], 200);
+    }
 }

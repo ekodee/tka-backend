@@ -39,4 +39,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/exam/start', [ExamController::class, 'start']);
 
     Route::post('/exam/submit', [ExamController::class, 'submit']);
+
+    Route::get('/exam/result/{exam_session_id}', [ExamController::class, 'result']);
 });
