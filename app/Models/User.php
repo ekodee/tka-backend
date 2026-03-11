@@ -49,8 +49,13 @@ class User extends Authenticatable
         ];
     }
 
-    public function courses()
+    public function examSessions()
     {
-        return $this->belongsToMany(Course::class, 'course_students', 'user_id', 'course_id');
+        return $this->hasMany(ExamSession::class);
+    }
+
+    public function getLevelAttribute()
+    {
+        return floor($this->total_points / 100) + 1;
     }
 }
